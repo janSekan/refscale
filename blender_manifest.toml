@@ -1,6 +1,6 @@
-schema_version = "1.0.0"
+schema_version = "1.0.1"
 id = "reference_scale"
-version = "1.0.0"
+version = "1.0.1"
 name = "Mierka referencie"
 tagline = "Kalibrácia fotografií podľa dvoch bodov v milimetroch"
 maintainer = "Reference Scale contributors"

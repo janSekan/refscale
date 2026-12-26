@@ -103,34 +103,38 @@ class ReferenceScaleData(bpy.types.PropertyGroup):
     image: bpy.props.PointerProperty(type=bpy.types.Image)
     distance_mm: bpy.props.FloatProperty()
     signature: bpy.props.FloatVectorProperty(size=3)
+    points_image: bpy.props.PointerProperty(type=bpy.types.Image)
+    points: bpy.props.FloatVectorProperty(size=4)
+    input_distance_mm: bpy.props.FloatProperty(
+        name="Vzdialenosť (mm)", default=100.0, min=0.0, precision=4
+    )
 
 
 class REFSCALE_OT_apply(bpy.types.Operator):
     bl_idname = "reference_scale.apply"
-    bl_label = "Skutočná vzdialenosť"
+    bl_label = "Použiť vzdialenosť"
     bl_options = {'UNDO', 'INTERNAL'}
 
-    object_name: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
-    points: bpy.props.FloatVectorProperty(size=4, options={'HIDDEN', 'SKIP_SAVE'})
-    distance_mm: bpy.props.FloatProperty(name="Vzdialenosť (mm)", default=100.0, min=0.0, precision=4)
-
-    def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, confirm_text="Kalibrovať")
-
-    def draw(self, context):
-        self.layout.prop(self, "distance_mm")
+    @classmethod
+    def poll(cls, context):
+        obj = reference_object(context)
+        if obj and obj.is_editable and obj.reference_scale.points_image == obj.data:
+            return True
+        cls.poll_message_set("Najprv vyber dva body na obrázku.")
+        return False
 
     def execute(self, context):
         obj = reference_object(context)
-        if not obj or obj.name != self.object_name or not obj.is_editable or image_aspect(obj) is None:
-            self.report({'ERROR'}, "Vyber pôvodný referenčný obrázok.")
+        if image_aspect(obj) is None:
+            self.report({'ERROR'}, "Obrázok najprv načítaj v Blenderi.")
             return {'CANCELLED'}
 
-        first = normalized_local_point(obj, self.points[:2])
-        second = normalized_local_point(obj, self.points[2:])
+        calibration = obj.reference_scale
+        first = normalized_local_point(obj, calibration.points[:2])
+        second = normalized_local_point(obj, calibration.points[2:])
         previous_size = obj.empty_display_size
         current = (obj.matrix_world.to_3x3() @ (second - first)).length * previous_size
-        desired = self.distance_mm / (1000.0 * meters_per_unit(context.scene))
+        desired = calibration.input_distance_mm / (1000.0 * meters_per_unit(context.scene))
         if current <= 0 or desired <= 0:
             self.report({'ERROR'}, "Vyber dva rôzne body a zadaj kladnú vzdialenosť.")
             return {'CANCELLED'}
@@ -162,9 +166,8 @@ class REFSCALE_OT_apply(bpy.types.Operator):
             self.report({'ERROR'}, "Transformácie obrázka neumožnili zachovať prvý bod a požadovanú mierku.")
             return {'CANCELLED'}
 
-        calibration = obj.reference_scale
         calibration.image = obj.data
-        calibration.distance_mm = self.distance_mm
+        calibration.distance_mm = calibration.input_distance_mm
         calibration.signature = signature
         obj.lock_scale = (True, True, True)
         if context.area:
@@ -174,8 +177,9 @@ class REFSCALE_OT_apply(bpy.types.Operator):
 
 class REFSCALE_OT_pick(bpy.types.Operator):
     bl_idname = "reference_scale.pick"
-    bl_label = "Kalibrovať mierku"
-    bl_description = "Označ dva body na obrázku a zadaj ich skutočnú vzdialenosť"
+    bl_label = "Vybrať dva body"
+    bl_description = "Označ dva body na obrázku pre kalibráciu mierky"
+    bl_options = {'UNDO'}
 
     @classmethod
     def poll(cls, context):
@@ -260,12 +264,16 @@ class REFSCALE_OT_pick(bpy.types.Operator):
             return {'RUNNING_MODAL'}
 
         self.cancel(context)
-        bpy.ops.reference_scale.apply(
-            'INVOKE_DEFAULT',
-            object_name=self.object_name,
-            points=(*self.first, *point),
-            distance_mm=obj.reference_scale.distance_mm or 100.0,
-        )
+        calibration = obj.reference_scale
+        if (
+            not calibration.is_property_set("input_distance_mm")
+            and calibration.image == obj.data
+            and calibration.distance_mm > 0
+        ):
+            calibration.input_distance_mm = calibration.distance_mm
+        calibration.points = (*self.first, *point)
+        calibration.points_image = obj.data
+        self.report({'INFO'}, "V paneli Referencia zadaj vzdialenosť a klikni na Použiť vzdialenosť.")
         return {'FINISHED'}
 
 
@@ -303,8 +311,12 @@ class REFSCALE_PT_panel(bpy.types.Panel):
         status = "Kalibrované" if calibrated else "Nekalibrované"
         layout.label(text=status, icon_value=_icons["green" if calibrated else "red"].icon_id)
         if calibrated:
-            layout.label(text=f"Zadaná vzdialenosť: {obj.reference_scale.distance_mm:.6g} mm")
+            layout.label(text=f"Použitá vzdialenosť: {obj.reference_scale.distance_mm:.6g} mm")
         layout.operator(REFSCALE_OT_pick.bl_idname, icon='EYEDROPPER')
+        controls = layout.column(align=True)
+        controls.enabled = obj.is_editable
+        controls.prop(obj.reference_scale, "input_distance_mm")
+        controls.operator(REFSCALE_OT_apply.bl_idname, icon='CHECKMARK')
         locked = all(obj.lock_scale)
         layout.operator(
             REFSCALE_OT_toggle_lock.bl_idname,
