@@ -1,0 +1,9 @@
+schema_version = "1.0.0"
+id = "reference_scale"
+version = "1.0.0"
+name = "Mierka referencie"
+tagline = "Kalibrácia fotografií podľa dvoch bodov v milimetroch"
+maintainer = "Reference Scale contributors"
+type = "add-on"
+blender_version_min = "5.3.0"
+license = ["SPDX:GPL-3.0-or-later"]
