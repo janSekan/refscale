@@ -1,6 +1,6 @@
-# Mierka referencie 1.0.1
+# Mierka referencie 1.1.0
 
-Doplnok pre Blender 5.3 na kalibráciu referenčnej fotografie podľa dvoch bodov.
+Doplnok pre Blender 5.3 na kalibráciu referenčnej fotografie alebo importovaných SVG kriviek podľa dvoch bodov.
 
 ## Inštalácia
 
@@ -20,3 +20,12 @@ Vzdialenosť môžeš kedykoľvek upraviť v tom istom poli a znova kliknúť na
 Zelený stav **Kalibrované** znamená, že fyzická veľkosť obrázka sedí s uloženou kalibráciou. Mierka pri transformáciách sa po potvrdení zamkne. Polohu a natočenie môžeš upravovať. Ak zmeníš fyzickú veľkosť, napríklad cez **Size** v nastaveniach obrázka, stav sa prepne na červené **Nekalibrované**. Pôvodnú kalibráciu obnovíš návratom k rovnakej veľkosti alebo novým meraním. Stav sa ukladá v súbore `.blend`.
 
 Kalibrácia rovnomerne mení veľkosť fotky. Pri fotení daj pravítko do rovnakej roviny ako plochu, ktorú chceš obkresliť.
+
+## Kalibrácia SVG
+
+1. Importuj SVG ako **Scalable Vector Graphics (.svg)**, aby vznikli krivky.
+2. V režime **Object Mode** vyber všetky krivky, ktoré chceš škálovať spolu. Pri bežnom importe SVG použi pohľad zhora (**NumPad 7**).
+3. V paneli **Referencia** klikni na **Vybrať dva body** a klikni na dva známe body obrysu. Kliky sa premietajú do roviny aktívnej krivky.
+4. Zadaj vzdialenosť v milimetroch a klikni na **Použiť vzdialenosť**. Prvý bod zostane na mieste a všetky vybrané krivky sa zmenia rovnakým faktorom, vrátane rozostupov medzi nimi.
+
+Pri ďalšej zmene vzdialenosti vyber rovnaké krivky a ponechaj rovnakú aktívnu krivku. Ak potrebuješ mesh, po kalibrácii použi **Object → Convert → Mesh**.
